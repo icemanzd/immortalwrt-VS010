@@ -220,10 +220,19 @@ endef
 TARGET_DEVICES += yuncore_ax850
 
 define Device/cucc_vs010
-	$(call Device/FitImage)
+	$(call Device/FitImageLzma)
+	$(call Device/UbiFit)
 	DEVICE_VENDOR := CUCC
 	DEVICE_MODEL := VS010
 	DEVICE_DTS := ipq5018-vs010
-	DEVICE_PACKAGES := kmod-qca-nss-drv kmod-qca-nss-ecm kmod-qca-wifi-qsdk ath11k-firmware-ipq5018
+	DEVICE_DTS_CONFIG := config@mp02.1
+	SOC := ipq5018
+	BLOCKSIZE := 128k
+	PAGESIZE := 2048
+	IMAGE_SIZE := 59392k
+	NAND_SIZE := 128m
+	IMAGES += factory.img
+	IMAGE/factory.img := append-ubi | qsdk-ipq-factory-nand
+	DEVICE_PACKAGES := kmod-qca-nss-dp ath11k-firmware-ipq5018-qcn6122
 endef
 TARGET_DEVICES += cucc_vs010

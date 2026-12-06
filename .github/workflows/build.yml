@@ -30,23 +30,18 @@ jobs:
 
           # 2. NSS 硬件加速 (VS010 NAT 加速的关键，256MB 小内存设备强烈建议)
           echo "CONFIG_PACKAGE_kmod-qca-nss-dp=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-qca-nss-drv=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-qca-nss-ecm=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-qca-nss-ecm-standard=y" >> .config
+          echo "CONFIG_PACKAGE_ath11k-firmware-ipq5018-qcn6122=y" >> .config
 
           # 3. QSDK WiFi 驱动 (QCN6122 完整支持)
-          echo "CONFIG_PACKAGE_kmod-qca-wifi-qsdk=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-qca-wifi-qsdk-db=y" >> .config
 
           # 4. LuCI 与基础 UI (精简版)
-          echo "CONFIG_PACKAGE_luci=y" >> .config
-          echo "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" >> .config
-          echo "CONFIG_PACKAGE_luci-theme-argon=y" >> .config
-          echo "CONFIG_PACKAGE_luci-app-ttyd=y" >> .config
+          # 4. 不带 LuCI：master 的 luci feed 要求 ucode>=2026.02.27，
+          #    但 packages feed 只有 ucode-2025.12.01，版本错位会导致
+          #    unable to select packages。用户 PassWall 自装（opkg 拉配套 luci）。
 
           # 5. 工具
-          echo "CONFIG_PACKAGE_luci-app-wol=y" >> .config
           echo "CONFIG_PACKAGE_curl=y" >> .config
+          echo "CONFIG_PACKAGE_htop=y" >> .config
 
           # 已精简：luci-app-turboacc（与 NSS 冲突风险）、luci-app-udpxy（IPTV 用不到可后装）、
           # luci-app-statistics + collectd 三件套（作者注释明确说依赖过多易编译失败）

@@ -61,8 +61,12 @@ jobs:
         if: always()
         run: |
           ls -lh bin/targets/qualcommax/ipq50xx/ || true
-          if ! ls bin/targets/qualcommax/ipq50xx/*.bin >/dev/null 2>&1; then
-            echo "ERROR: no firmware .bin produced"
+          if ! ls bin/targets/qualcommax/ipq50xx/*sysupgrade*.bin >/dev/null 2>&1; then
+            echo "ERROR: no sysupgrade .bin produced"
+            exit 1
+          fi
+          if ! ls bin/targets/qualcommax/ipq50xx/*factory*.img >/dev/null 2>&1; then
+            echo "ERROR: no factory .img produced (needed for TTL/U-Boot flash)"
             exit 1
           fi
 
@@ -70,4 +74,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: VS010-ImmortalWrt-Firmware
-          path: bin/targets/qualcommax/ipq50xx/*.bin
+          path: bin/targets/qualcommax/ipq50xx/*

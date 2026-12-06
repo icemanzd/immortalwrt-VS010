@@ -1,11 +1,15 @@
 name: Build VS010 Firmware
 
 on:
-  workflow_dispatch: # 允许手动点击按钮启动
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/build.yml']
 
 jobs:
   build:
-    runs-on: ubuntu-22.04 # 使用稳定的 22.04 环境
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
     steps:
       - name: Checkout Source
         uses: actions/checkout@v4
@@ -24,40 +28,48 @@ jobs:
           echo "CONFIG_TARGET_qualcommax_ipq50xx=y" >> .config
           echo "CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_cucc_vs010=y" >> .config
 
-          # 2. 核心网络驱动 (VS010 联网的关键)
+          # 2. NSS 硬件加速 (VS010 NAT 加速的关键，256MB 小内存设备强烈建议)
           echo "CONFIG_PACKAGE_kmod-qca-nss-dp=y" >> .config
           echo "CONFIG_PACKAGE_kmod-qca-nss-drv=y" >> .config
           echo "CONFIG_PACKAGE_kmod-qca-nss-ecm=y" >> .config
           echo "CONFIG_PACKAGE_kmod-qca-nss-ecm-standard=y" >> .config
-          
-          # 3. 闭源 QSDK WiFi 驱动 (注意：删除之前的 ath11k 开源固件，改用 QSDK 方案)
+
+          # 3. QSDK WiFi 驱动 (QCN6122 完整支持)
           echo "CONFIG_PACKAGE_kmod-qca-wifi-qsdk=y" >> .config
           echo "CONFIG_PACKAGE_kmod-qca-wifi-qsdk-db=y" >> .config
-          
-          # 4. LuCI 与 基础 UI
+
+          # 4. LuCI 与基础 UI (精简版)
           echo "CONFIG_PACKAGE_luci=y" >> .config
+          echo "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y" >> .config
           echo "CONFIG_PACKAGE_luci-theme-argon=y" >> .config
-          echo "CONFIG_PACKAGE_luci-app-turboacc=y" >> .config
           echo "CONFIG_PACKAGE_luci-app-ttyd=y" >> .config
-          
-          # 5. IPTV 与 工具
-          echo "CONFIG_PACKAGE_luci-app-udpxy=y" >> .config
+
+          # 5. 工具
           echo "CONFIG_PACKAGE_luci-app-wol=y" >> .config
+          echo "CONFIG_PACKAGE_curl=y" >> .config
 
-          # 6. 统计图表 (建议暂时精简，防止因依赖过多导致编译失败)
-          echo "CONFIG_PACKAGE_luci-app-statistics=y" >> .config
-          echo "CONFIG_PACKAGE_collectd-mod-cpu=y" >> .config
-          echo "CONFIG_PACKAGE_collectd-mod-interface=y" >> .config
-          echo "CONFIG_PACKAGE_collectd-mod-load=y" >> .config
+          # 已精简：luci-app-turboacc（与 NSS 冲突风险）、luci-app-udpxy（IPTV 用不到可后装）、
+          # luci-app-statistics + collectd 三件套（作者注释明确说依赖过多易编译失败）
+          # PassWall/全部代理插件：用户自行 opkg 安装
 
-          # 7. 必须执行：强制补全所有缺失的底层依赖
+          # 必须执行：强制补全所有缺失的底层依赖
           make defconfig
 
       - name: Make Download
         run: make download -j8
 
       - name: Compile Firmware
-        run: make -j$(nproc) || make -j1 V=s
+        run: |
+          make -j$(nproc) || make -j1 V=s
+
+      - name: Verify firmware exists
+        if: always()
+        run: |
+          ls -lh bin/targets/qualcommax/ipq50xx/ || true
+          if ! ls bin/targets/qualcommax/ipq50xx/*.bin >/dev/null 2>&1; then
+            echo "ERROR: no firmware .bin produced"
+            exit 1
+          fi
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
